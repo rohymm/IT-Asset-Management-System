@@ -1,0 +1,6 @@
+@ITAssetManagement.API_HostAddress = http://localhost:5073
+
+GET {{ITAssetManagement.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
