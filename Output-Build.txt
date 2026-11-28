@@ -1,0 +1,11 @@
+﻿Build started at 8:27 PM...
+1>------ Build started: Project: ITAssetManagement.Domain, Configuration: Debug Any CPU ------
+1>ITAssetManagement.Domain -> C:\Users\user\OneDrive\Desktop\singleclic internship\ITAssetManagement\ITAssetManagement.Domain\bin\Debug\net8.0\ITAssetManagement.Domain.dll
+2>------ Build started: Project: ITAssetManagement.DataAccess, Configuration: Debug Any CPU ------
+2>ITAssetManagement.DataAccess -> C:\Users\user\OneDrive\Desktop\singleclic internship\ITAssetManagement\ITAssetManagement.DataAccess\bin\Debug\net8.0\ITAssetManagement.DataAccess.dll
+3>------ Build started: Project: ITAssetManagement.Business, Configuration: Debug Any CPU ------
+3>ITAssetManagement.Business -> C:\Users\user\OneDrive\Desktop\singleclic internship\ITAssetManagement\ITAssetManagement.Business\bin\Debug\net8.0\ITAssetManagement.Business.dll
+4>------ Build started: Project: ITAssetManagement.API, Configuration: Debug Any CPU ------
+4>ITAssetManagement.API -> C:\Users\user\OneDrive\Desktop\singleclic internship\ITAssetManagement\ITAssetManagement.API\bin\Debug\net8.0\ITAssetManagement.API.dll
+========== Build: 4 succeeded, 0 failed, 0 up-to-date, 0 skipped ==========
+========== Build completed at 8:28 PM and took 04.249 seconds ==========
