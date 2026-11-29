@@ -19,6 +19,7 @@ namespace ITAssetManagement.API
                 options.UseSqlServer(connectionString));
 
             builder.Services.AddScoped<AssetTypeService>();
+            builder.Services.AddScoped<AssetService>();
 
             builder.Services.AddControllers();
             builder.Services.AddEndpointsApiExplorer();
