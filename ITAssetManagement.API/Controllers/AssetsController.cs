@@ -17,6 +17,16 @@ namespace ITAssetManagement.API.Controllers
             _logger = logger;
         }
 
+        /// <summary>Search, filter, sort and page the assets.</summary>
+        [HttpGet]
+        public async Task<ActionResult<PagedResult<AssetDto>>> GetAll(
+            [FromQuery] AssetQueryParams query,
+            CancellationToken cancellationToken)
+        {
+            var result = await _assetService.GetPagedAsync(query, cancellationToken);
+            return Ok(result);
+        }
+
         /// <summary>Get one asset by id.</summary>
         [HttpGet("{id}")]
         [ProducesResponseType(StatusCodes.Status200OK)]

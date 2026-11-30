@@ -86,6 +86,80 @@ namespace ITAssetManagement.Business.Services
                 .FirstOrDefaultAsync(cancellationToken);
         }
 
+        public async Task<PagedResult<AssetDto>> GetPagedAsync(
+            AssetQueryParams q,
+            CancellationToken cancellationToken)
+        {
+            // IQueryable: nothing runs against the database until Count/ToList
+            IQueryable<Asset> query = _dbContext.Assets.AsNoTracking();
+
+            if (q.AssetTypeId.HasValue)
+            {
+                query = query.Where(a => a.AssetTypeId == q.AssetTypeId.Value);
+            }
+
+            if (q.Status.HasValue)
+            {
+                query = query.Where(a => a.Status == q.Status.Value);
+            }
+
+            if (!string.IsNullOrWhiteSpace(q.Tag))
+            {
+                var tag = q.Tag.Trim();
+                query = query.Where(a => a.AssetTagLinks.Any(l => l.Tag.Name == tag));
+            }
+
+            if (!string.IsNullOrWhiteSpace(q.Search))
+            {
+                var term = q.Search.Trim();
+                query = query.Where(a =>
+                    a.AssetTag.Contains(term) ||
+                    a.SerialNumber.Contains(term) ||
+                    a.Model.Contains(term));
+            }
+
+            // Safe sort: only known fields, never the client's raw string
+            bool desc = q.SortDir.Equals("desc", StringComparison.OrdinalIgnoreCase);
+
+            IOrderedQueryable<Asset> ordered = q.SortBy.ToLower() switch
+            {
+                "model" => desc ? query.OrderByDescending(a => a.Model) : query.OrderBy(a => a.Model),
+                "purchasedate" => desc ? query.OrderByDescending(a => a.PurchaseDate) : query.OrderBy(a => a.PurchaseDate),
+                "status" => desc ? query.OrderByDescending(a => a.Status) : query.OrderBy(a => a.Status),
+                _ => desc ? query.OrderByDescending(a => a.AssetTag) : query.OrderBy(a => a.AssetTag)
+            };
+
+            int totalCount = await query.CountAsync(cancellationToken);
+
+            // Id as a tie-breaker so pages never overlap
+            var items = await ordered
+                .ThenBy(a => a.Id)
+                .Skip((q.Page - 1) * q.PageSize)
+                .Take(q.PageSize)
+                .Select(a => new AssetDto
+                {
+                    Id = a.Id,
+                    AssetTag = a.AssetTag,
+                    SerialNumber = a.SerialNumber,
+                    Manufacturer = a.Manufacturer,
+                    Model = a.Model,
+                    PurchaseDate = a.PurchaseDate,
+                    PurchaseCost = a.PurchaseCost,
+                    Status = a.Status,
+                    AssetTypeId = a.AssetTypeId,
+                    AssetTypeName = a.AssetType!.Name
+                })
+                .ToListAsync(cancellationToken);
+
+            return new PagedResult<AssetDto>
+            {
+                Items = items,
+                Page = q.Page,
+                PageSize = q.PageSize,
+                TotalCount = totalCount
+            };
+        }
+
         private static AssetDto ToDto(Asset asset, string assetTypeName)
         {
             return new AssetDto
