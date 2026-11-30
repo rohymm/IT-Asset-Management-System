@@ -9,11 +9,16 @@ namespace ITAssetManagement.API.Controllers
     public class AssetsController : ControllerBase
     {
         private readonly AssetService _assetService;
+        private readonly AssignmentService _assignmentService;
         private readonly ILogger<AssetsController> _logger;
 
-        public AssetsController(AssetService assetService, ILogger<AssetsController> logger)
+        public AssetsController(
+            AssetService assetService,
+            AssignmentService assignmentService,
+            ILogger<AssetsController> logger)
         {
             _assetService = assetService;
+            _assignmentService = assignmentService;
             _logger = logger;
         }
 
@@ -70,6 +75,39 @@ namespace ITAssetManagement.API.Controllers
             _logger.LogInformation("Asset {AssetId} was registered", asset!.Id);
 
             return CreatedAtAction(nameof(GetById), new { id = asset.Id }, asset);
+        }
+
+        /// <summary>Hand an available asset to an active employee.</summary>
+        [HttpPost("{id}/assignments")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        public async Task<IActionResult> Assign(
+            int id,
+            AssignAssetDto dto,
+            CancellationToken cancellationToken)
+        {
+            var (outcome, assignment) = await _assignmentService.AssignAsync(id, dto, cancellationToken);
+
+            switch (outcome)
+            {
+                case AssignOutcome.AssetNotFound:
+                    return NotFound("Asset not found.");
+
+                case AssignOutcome.EmployeeNotFound:
+                    return BadRequest("Employee does not exist.");
+
+                case AssignOutcome.EmployeeInactive:
+                    return Conflict("The employee is not active.");
+
+                case AssignOutcome.AssetNotAvailable:
+                    return Conflict("Only an Available asset can be assigned.");
+            }
+
+            _logger.LogInformation("Asset {AssetId} assigned to employee {EmployeeId}", id, dto.EmployeeId);
+
+            return Created($"/api/assets/{id}", assignment);
         }
     }
 }

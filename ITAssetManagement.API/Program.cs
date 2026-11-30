@@ -1,3 +1,4 @@
+using ITAssetManagement.API.Middleware;
 using ITAssetManagement.Business.Services;
 using ITAssetManagement.DataAccess;
 using Microsoft.EntityFrameworkCore;
@@ -20,12 +21,20 @@ namespace ITAssetManagement.API
 
             builder.Services.AddScoped<AssetTypeService>();
             builder.Services.AddScoped<AssetService>();
+            builder.Services.AddScoped<EmployeeService>();
+            builder.Services.AddScoped<AssignmentService>();
+
+            builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+            builder.Services.AddProblemDetails();
 
             builder.Services.AddControllers();
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddSwaggerGen();
 
             var app = builder.Build();
+
+            // Must be first, so it catches exceptions from everything after it
+            app.UseExceptionHandler();
 
             if (app.Environment.IsDevelopment())
             {
