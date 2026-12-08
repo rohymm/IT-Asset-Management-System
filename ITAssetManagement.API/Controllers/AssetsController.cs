@@ -11,17 +11,23 @@ namespace ITAssetManagement.API.Controllers
         private readonly AssetService _assetService;
         private readonly AssignmentService _assignmentService;
         private readonly MaintenanceService _maintenanceService;
+        private readonly AssetLifecycleService _lifecycleService;
+        private readonly TagService _tagService;
         private readonly ILogger<AssetsController> _logger;
 
         public AssetsController(
             AssetService assetService,
             AssignmentService assignmentService,
             MaintenanceService maintenanceService,
+            AssetLifecycleService lifecycleService,
+            TagService tagService,
             ILogger<AssetsController> logger)
         {
             _assetService = assetService;
             _assignmentService = assignmentService;
             _maintenanceService = maintenanceService;
+            _lifecycleService = lifecycleService;
+            _tagService = tagService;
             _logger = logger;
         }
 
@@ -200,6 +206,75 @@ namespace ITAssetManagement.API.Controllers
             }
 
             _logger.LogInformation("Maintenance {RecordId} completed for asset {AssetId}", recordId, id);
+            return NoContent();
+        }
+
+        /// <summary>Report a device lost or damaged, or record that a lost device was found.</summary>
+        [HttpPost("{id}/status")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        public async Task<IActionResult> ChangeStatus(
+            int id, ChangeStatusDto dto, CancellationToken cancellationToken)
+        {
+            var outcome = await _lifecycleService.ChangeStatusAsync(id, dto, cancellationToken);
+
+            switch (outcome)
+            {
+                case ChangeStatusOutcome.NotFound:
+                    return NotFound("Asset not found.");
+                case ChangeStatusOutcome.InvalidTransition:
+                    return Conflict("This status change is not allowed for the asset's current state.");
+            }
+
+            _logger.LogInformation("Asset {AssetId} status changed to {Status}", id, dto.NewStatus);
+            return NoContent();
+        }
+
+        /// <summary>Retire an asset (final state).</summary>
+        [HttpPost("{id}/retire")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        public async Task<IActionResult> Retire(
+            int id, RetireAssetDto dto, CancellationToken cancellationToken)
+        {
+            var outcome = await _lifecycleService.RetireAsync(id, dto, cancellationToken);
+
+            switch (outcome)
+            {
+                case RetireOutcome.NotFound:
+                    return NotFound("Asset not found.");
+                case RetireOutcome.InvalidStatus:
+                    return Conflict("Only an Available, Damaged or Lost asset can be retired.");
+                case RetireOutcome.HasOpenAssignment:
+                    return Conflict("Close the open assignment before retiring the asset.");
+                case RetireOutcome.HasOpenMaintenance:
+                    return Conflict("Complete the open maintenance job before retiring the asset.");
+            }
+
+            _logger.LogInformation("Asset {AssetId} was retired", id);
+            return NoContent();
+        }
+
+        /// <summary>Add a tag to an asset (the tag is created if it does not exist).</summary>
+        [HttpPost("{id}/tags")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        public async Task<IActionResult> AddTag(
+            int id, AddTagDto dto, CancellationToken cancellationToken)
+        {
+            var outcome = await _tagService.AddToAssetAsync(id, dto, cancellationToken);
+
+            switch (outcome)
+            {
+                case AddTagOutcome.AssetNotFound:
+                    return NotFound("Asset not found.");
+                case AddTagOutcome.AlreadyTagged:
+                    return Conflict("The asset already has this tag.");
+            }
+
             return NoContent();
         }
     }

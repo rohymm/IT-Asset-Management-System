@@ -24,6 +24,9 @@ namespace ITAssetManagement.API
             builder.Services.AddScoped<EmployeeService>();
             builder.Services.AddScoped<AssignmentService>();
             builder.Services.AddScoped<MaintenanceService>();
+            builder.Services.AddScoped<AssetLifecycleService>();
+            builder.Services.AddScoped<TagService>();
+            builder.Services.AddScoped<DashboardService>();
 
             builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
             builder.Services.AddProblemDetails();
