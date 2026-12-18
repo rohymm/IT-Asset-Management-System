@@ -5,23 +5,16 @@ namespace ITAssetManagement.Business.Dtos
 {
     public class AssetQueryParams
     {
-        // Search in asset tag, serial number, model
         public string? Search { get; set; }
-
         public int? AssetTypeId { get; set; }
-
         public AssetStatus? Status { get; set; }
-
-        // Filter by tag name
         public string? Tag { get; set; }
 
-        // Allowed values: assettag, model, purchasedate, status
-        public string SortBy { get; set; } = "assettag";
+        // Nullable: empty or missing falls back to the default
+        public string? SortBy { get; set; }
+        public string? SortDir { get; set; }
 
-        // asc or desc
-        public string SortDir { get; set; } = "asc";
-
-        [Range(1, int.MaxValue)]
+        [Range(1, 100000)]
         public int Page { get; set; } = 1;
 
         [Range(1, 50)]

@@ -5,9 +5,9 @@ namespace ITAssetManagement.Business.Dtos
 {
     public class CompleteMaintenanceDto
     {
-        // Available (repaired) or Damaged (not usable)
+        // No default: the client must say the result (Available or Damaged)
         [Required]
-        public AssetStatus ResultStatus { get; set; } = AssetStatus.Available;
+        public AssetStatus? ResultStatus { get; set; }
 
         [Required, StringLength(300)]
         public string Outcome { get; set; } = string.Empty;

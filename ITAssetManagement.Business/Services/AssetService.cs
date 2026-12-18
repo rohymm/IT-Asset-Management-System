@@ -6,7 +6,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ITAssetManagement.Business.Services
 {
-    // Result of a create operation: either the new asset or a reason it failed
     public enum CreateAssetOutcome
     {
         Created,
@@ -28,6 +27,10 @@ namespace ITAssetManagement.Business.Services
             CreateAssetDto dto,
             CancellationToken cancellationToken)
         {
+            // Trim once, use the same values for the lookup and for saving
+            var assetTag = dto.AssetTag.Trim();
+            var serialNumber = dto.SerialNumber.Trim();
+
             var assetType = await _dbContext.AssetTypes
                 .AsNoTracking()
                 .FirstOrDefaultAsync(t => t.Id == dto.AssetTypeId, cancellationToken);
@@ -37,20 +40,20 @@ namespace ITAssetManagement.Business.Services
                 return (CreateAssetOutcome.AssetTypeNotFound, null);
             }
 
-            if (await _dbContext.Assets.AnyAsync(a => a.AssetTag == dto.AssetTag, cancellationToken))
+            if (await _dbContext.Assets.AnyAsync(a => a.AssetTag == assetTag, cancellationToken))
             {
                 return (CreateAssetOutcome.DuplicateAssetTag, null);
             }
 
-            if (await _dbContext.Assets.AnyAsync(a => a.SerialNumber == dto.SerialNumber, cancellationToken))
+            if (await _dbContext.Assets.AnyAsync(a => a.SerialNumber == serialNumber, cancellationToken))
             {
                 return (CreateAssetOutcome.DuplicateSerialNumber, null);
             }
 
             var asset = new Asset
             {
-                AssetTag = dto.AssetTag.Trim(),
-                SerialNumber = dto.SerialNumber.Trim(),
+                AssetTag = assetTag,
+                SerialNumber = serialNumber,
                 Manufacturer = dto.Manufacturer.Trim(),
                 Model = dto.Model.Trim(),
                 PurchaseDate = dto.PurchaseDate,
@@ -90,7 +93,6 @@ namespace ITAssetManagement.Business.Services
             AssetQueryParams q,
             CancellationToken cancellationToken)
         {
-            // IQueryable: nothing runs against the database until Count/ToList
             IQueryable<Asset> query = _dbContext.Assets.AsNoTracking();
 
             if (q.AssetTypeId.HasValue)
@@ -118,10 +120,11 @@ namespace ITAssetManagement.Business.Services
                     a.Model.Contains(term));
             }
 
-            // Safe sort: only known fields, never the client's raw string
-            bool desc = q.SortDir.Equals("desc", StringComparison.OrdinalIgnoreCase);
+            // Empty or missing values use the defaults (assettag, asc)
+            bool desc = string.Equals(q.SortDir?.Trim(), "desc", StringComparison.OrdinalIgnoreCase);
+            var sortBy = (q.SortBy ?? string.Empty).Trim().ToLowerInvariant();
 
-            IOrderedQueryable<Asset> ordered = q.SortBy.ToLower() switch
+            IOrderedQueryable<Asset> ordered = sortBy switch
             {
                 "model" => desc ? query.OrderByDescending(a => a.Model) : query.OrderBy(a => a.Model),
                 "purchasedate" => desc ? query.OrderByDescending(a => a.PurchaseDate) : query.OrderBy(a => a.PurchaseDate),
@@ -131,7 +134,6 @@ namespace ITAssetManagement.Business.Services
 
             int totalCount = await query.CountAsync(cancellationToken);
 
-            // Id as a tie-breaker so pages never overlap
             var items = await ordered
                 .ThenBy(a => a.Id)
                 .Skip((q.Page - 1) * q.PageSize)

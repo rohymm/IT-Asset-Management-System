@@ -41,7 +41,6 @@ namespace ITAssetManagement.Business.Services
             if (asset.Status == AssetStatus.UnderMaintenance)
                 return (StartMaintenanceOutcome.AlreadyInMaintenance, null);
 
-            // IT must have the device: only Available or Damaged assets can go to maintenance
             if (asset.Status != AssetStatus.Available && asset.Status != AssetStatus.Damaged)
                 return (StartMaintenanceOutcome.InvalidStatus, null);
 
@@ -73,6 +72,8 @@ namespace ITAssetManagement.Business.Services
             if (dto.ResultStatus != AssetStatus.Available && dto.ResultStatus != AssetStatus.Damaged)
                 return CompleteMaintenanceOutcome.InvalidResult;
 
+            var result = dto.ResultStatus!.Value;
+
             var record = await _dbContext.MaintenanceRecords
                 .FirstOrDefaultAsync(m => m.Id == recordId && m.AssetId == assetId, cancellationToken);
             if (record == null) return CompleteMaintenanceOutcome.NotFound;
@@ -88,10 +89,10 @@ namespace ITAssetManagement.Business.Services
             record.Notes = dto.Notes?.Trim();
 
             var old = asset.Status;
-            asset.Status = dto.ResultStatus;
+            asset.Status = result;
 
             _dbContext.AssetStatusHistory.Add(
-                StatusHistoryWriter.Create(asset, old, dto.ResultStatus, "Maintenance completed"));
+                StatusHistoryWriter.Create(asset, old, result, "Maintenance completed"));
 
             await _dbContext.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);

@@ -5,9 +5,9 @@ namespace ITAssetManagement.Business.Dtos
 {
     public class ReturnAssetDto
     {
-        // Condition of the device when IT receives it: Available or Damaged
+        // No default: the client must say the condition (Available or Damaged)
         [Required]
-        public AssetStatus Condition { get; set; } = AssetStatus.Available;
+        public AssetStatus? Condition { get; set; }
 
         [StringLength(500)]
         public string? Notes { get; set; }

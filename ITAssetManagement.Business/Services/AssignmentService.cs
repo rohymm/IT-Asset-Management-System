@@ -57,7 +57,6 @@ namespace ITAssetManagement.Business.Services
             if (employee == null) return (AssignOutcome.EmployeeNotFound, null);
             if (!employee.IsActive) return (AssignOutcome.EmployeeInactive, null);
 
-            // Only an Available asset can be assigned
             if (asset.Status != AssetStatus.Available) return (AssignOutcome.AssetNotAvailable, null);
 
             await using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
@@ -87,15 +86,16 @@ namespace ITAssetManagement.Business.Services
         public async Task<ReturnOutcome> ReturnAsync(
             int assetId, ReturnAssetDto dto, CancellationToken cancellationToken)
         {
-            // After a return the device is either usable or damaged
+            // The client must send Available or Damaged
             if (dto.Condition != AssetStatus.Available && dto.Condition != AssetStatus.Damaged)
                 return ReturnOutcome.InvalidCondition;
+
+            var condition = dto.Condition!.Value;
 
             var asset = await _dbContext.Assets
                 .FirstOrDefaultAsync(a => a.Id == assetId, cancellationToken);
             if (asset == null) return ReturnOutcome.AssetNotFound;
 
-            // The open assignment (ReturnedAt is null). Allowed for Assigned and Lost assets.
             var open = await _dbContext.Assignments
                 .FirstOrDefaultAsync(a => a.AssetId == assetId && a.ReturnedAt == null, cancellationToken);
             if (open == null) return ReturnOutcome.NoOpenAssignment;
@@ -111,10 +111,10 @@ namespace ITAssetManagement.Business.Services
             }
 
             var old = asset.Status;
-            asset.Status = dto.Condition;
+            asset.Status = condition;
 
             _dbContext.AssetStatusHistory.Add(
-                StatusHistoryWriter.Create(asset, old, dto.Condition, "Returned to IT"));
+                StatusHistoryWriter.Create(asset, old, condition, "Returned to IT"));
 
             await _dbContext.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -143,7 +143,6 @@ namespace ITAssetManagement.Business.Services
             if (!target.IsActive) return (TransferOutcome.EmployeeInactive, null);
             if (target.Id == open.EmployeeId) return (TransferOutcome.SameEmployee, null);
 
-            // One transaction: close the old assignment AND open the new one
             await using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
 
             var now = DateTimeOffset.UtcNow;
@@ -161,7 +160,6 @@ namespace ITAssetManagement.Business.Services
             };
             _dbContext.Assignments.Add(next);
 
-            // Status stays Assigned, but the transfer is still recorded in the history
             _dbContext.AssetStatusHistory.Add(
                 StatusHistoryWriter.Create(asset, AssetStatus.Assigned, AssetStatus.Assigned, "Transferred between employees"));
 

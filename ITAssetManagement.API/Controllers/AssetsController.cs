@@ -31,6 +31,12 @@ namespace ITAssetManagement.API.Controllers
             _logger = logger;
         }
 
+        // One place to build ProblemDetails error responses
+        private ObjectResult Fail(int status, string title)
+        {
+            return Problem(statusCode: status, title: title);
+        }
+
         /// <summary>Search, filter, sort and page the assets.</summary>
         [HttpGet]
         public async Task<ActionResult<PagedResult<AssetDto>>> GetAll(
@@ -67,11 +73,11 @@ namespace ITAssetManagement.API.Controllers
             switch (outcome)
             {
                 case CreateAssetOutcome.AssetTypeNotFound:
-                    return BadRequest("Asset type does not exist.");
+                    return Fail(400, "Asset type does not exist.");
                 case CreateAssetOutcome.DuplicateAssetTag:
-                    return Conflict("An asset with this asset tag already exists.");
+                    return Fail(409, "An asset with this asset tag already exists.");
                 case CreateAssetOutcome.DuplicateSerialNumber:
-                    return Conflict("An asset with this serial number already exists.");
+                    return Fail(409, "An asset with this serial number already exists.");
             }
 
             _logger.LogInformation("Asset {AssetId} was registered", asset!.Id);
@@ -92,13 +98,13 @@ namespace ITAssetManagement.API.Controllers
             switch (outcome)
             {
                 case AssignOutcome.AssetNotFound:
-                    return NotFound("Asset not found.");
+                    return Fail(404, "Asset not found.");
                 case AssignOutcome.EmployeeNotFound:
-                    return BadRequest("Employee does not exist.");
+                    return Fail(400, "Employee does not exist.");
                 case AssignOutcome.EmployeeInactive:
-                    return Conflict("The employee is not active.");
+                    return Fail(409, "The employee is not active.");
                 case AssignOutcome.AssetNotAvailable:
-                    return Conflict("Only an Available asset can be assigned.");
+                    return Fail(409, "Only an Available asset can be assigned.");
             }
 
             _logger.LogInformation("Asset {AssetId} assigned to employee {EmployeeId}", id, dto.EmployeeId);
@@ -119,11 +125,11 @@ namespace ITAssetManagement.API.Controllers
             switch (outcome)
             {
                 case ReturnOutcome.AssetNotFound:
-                    return NotFound("Asset not found.");
+                    return Fail(404, "Asset not found.");
                 case ReturnOutcome.InvalidCondition:
-                    return BadRequest("Condition must be Available or Damaged.");
+                    return Fail(400, "Condition must be Available or Damaged.");
                 case ReturnOutcome.NoOpenAssignment:
-                    return Conflict("This asset has no open assignment.");
+                    return Fail(409, "This asset has no open assignment.");
             }
 
             _logger.LogInformation("Asset {AssetId} was returned", id);
@@ -144,16 +150,16 @@ namespace ITAssetManagement.API.Controllers
             switch (outcome)
             {
                 case TransferOutcome.AssetNotFound:
-                    return NotFound("Asset not found.");
+                    return Fail(404, "Asset not found.");
                 case TransferOutcome.EmployeeNotFound:
-                    return BadRequest("Target employee does not exist.");
+                    return Fail(400, "Target employee does not exist.");
                 case TransferOutcome.EmployeeInactive:
-                    return Conflict("The target employee is not active.");
+                    return Fail(409, "The target employee is not active.");
                 case TransferOutcome.SameEmployee:
-                    return Conflict("The asset is already assigned to this employee.");
+                    return Fail(409, "The asset is already assigned to this employee.");
                 case TransferOutcome.AssetNotAssigned:
                 case TransferOutcome.NoOpenAssignment:
-                    return Conflict("Only an assigned asset can be transferred.");
+                    return Fail(409, "Only an assigned asset can be transferred.");
             }
 
             _logger.LogInformation("Asset {AssetId} transferred to employee {EmployeeId}", id, dto.ToEmployeeId);
@@ -173,11 +179,11 @@ namespace ITAssetManagement.API.Controllers
             switch (outcome)
             {
                 case StartMaintenanceOutcome.AssetNotFound:
-                    return NotFound("Asset not found.");
+                    return Fail(404, "Asset not found.");
                 case StartMaintenanceOutcome.AlreadyInMaintenance:
-                    return Conflict("The asset is already under maintenance.");
+                    return Fail(409, "The asset is already under maintenance.");
                 case StartMaintenanceOutcome.InvalidStatus:
-                    return Conflict("Only an Available or Damaged asset can go to maintenance.");
+                    return Fail(409, "Only an Available or Damaged asset can go to maintenance.");
             }
 
             _logger.LogInformation("Maintenance {RecordId} started for asset {AssetId}", recordId, id);
@@ -198,11 +204,11 @@ namespace ITAssetManagement.API.Controllers
             switch (outcome)
             {
                 case CompleteMaintenanceOutcome.NotFound:
-                    return NotFound("Maintenance record not found.");
+                    return Fail(404, "Maintenance record not found.");
                 case CompleteMaintenanceOutcome.InvalidResult:
-                    return BadRequest("ResultStatus must be Available or Damaged.");
+                    return Fail(400, "ResultStatus must be Available or Damaged.");
                 case CompleteMaintenanceOutcome.AlreadyCompleted:
-                    return Conflict("This maintenance job is already completed.");
+                    return Fail(409, "This maintenance job is already completed.");
             }
 
             _logger.LogInformation("Maintenance {RecordId} completed for asset {AssetId}", recordId, id);
@@ -222,9 +228,9 @@ namespace ITAssetManagement.API.Controllers
             switch (outcome)
             {
                 case ChangeStatusOutcome.NotFound:
-                    return NotFound("Asset not found.");
+                    return Fail(404, "Asset not found.");
                 case ChangeStatusOutcome.InvalidTransition:
-                    return Conflict("This status change is not allowed for the asset's current state.");
+                    return Fail(409, "This status change is not allowed for the asset's current state.");
             }
 
             _logger.LogInformation("Asset {AssetId} status changed to {Status}", id, dto.NewStatus);
@@ -244,13 +250,13 @@ namespace ITAssetManagement.API.Controllers
             switch (outcome)
             {
                 case RetireOutcome.NotFound:
-                    return NotFound("Asset not found.");
+                    return Fail(404, "Asset not found.");
                 case RetireOutcome.InvalidStatus:
-                    return Conflict("Only an Available, Damaged or Lost asset can be retired.");
+                    return Fail(409, "Only an Available, Damaged or Lost asset can be retired.");
                 case RetireOutcome.HasOpenAssignment:
-                    return Conflict("Close the open assignment before retiring the asset.");
+                    return Fail(409, "Close the open assignment before retiring the asset.");
                 case RetireOutcome.HasOpenMaintenance:
-                    return Conflict("Complete the open maintenance job before retiring the asset.");
+                    return Fail(409, "Complete the open maintenance job before retiring the asset.");
             }
 
             _logger.LogInformation("Asset {AssetId} was retired", id);
@@ -270,9 +276,9 @@ namespace ITAssetManagement.API.Controllers
             switch (outcome)
             {
                 case AddTagOutcome.AssetNotFound:
-                    return NotFound("Asset not found.");
+                    return Fail(404, "Asset not found.");
                 case AddTagOutcome.AlreadyTagged:
-                    return Conflict("The asset already has this tag.");
+                    return Fail(409, "The asset already has this tag.");
             }
 
             return NoContent();

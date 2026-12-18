@@ -41,7 +41,7 @@ namespace ITAssetManagement.API.Controllers
 
             if (outcome == CreateEmployeeOutcome.DuplicateEmail)
             {
-                return Conflict("An employee with this email already exists.");
+                return Problem(statusCode: 409, title: "An employee with this email already exists.");
             }
 
             return CreatedAtAction(nameof(GetById), new { id = employee!.Id }, employee);
