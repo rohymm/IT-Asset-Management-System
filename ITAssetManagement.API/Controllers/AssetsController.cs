@@ -45,13 +45,13 @@ namespace ITAssetManagement.API.Controllers
             return Ok(await _assetService.GetPagedAsync(query, cancellationToken));
         }
 
-        /// <summary>Get one asset by id.</summary>
+        /// <summary>Get one asset with its current holder and full history.</summary>
         [HttpGet("{id}")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
-        public async Task<ActionResult<AssetDto>> GetById(int id, CancellationToken cancellationToken)
+        public async Task<ActionResult<AssetDetailsDto>> GetById(int id, CancellationToken cancellationToken)
         {
-            var asset = await _assetService.GetByIdAsync(id, cancellationToken);
+            var asset = await _assetService.GetDetailsAsync(id, cancellationToken);
             if (asset == null)
             {
                 _logger.LogWarning("Asset {AssetId} was not found", id);

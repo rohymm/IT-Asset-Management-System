@@ -63,6 +63,37 @@ namespace ITAssetManagement.DataAccess
                 .HasOne(l => l.Tag)
                 .WithMany(t => t.AssetTagLinks)
                 .HasForeignKey(l => l.TagId);
+
+            // Keep history: never cascade-delete assets, assignments, maintenance or status history
+            modelBuilder.Entity<Asset>()
+                .HasOne(a => a.AssetType)
+                .WithMany()
+                .HasForeignKey(a => a.AssetTypeId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Assignment>()
+                .HasOne(a => a.Employee)
+                .WithMany()
+                .HasForeignKey(a => a.EmployeeId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Assignment>()
+                .HasOne(a => a.Asset)
+                .WithMany()
+                .HasForeignKey(a => a.AssetId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<MaintenanceRecord>()
+                .HasOne(m => m.Asset)
+                .WithMany()
+                .HasForeignKey(m => m.AssetId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<AssetStatusHistory>()
+                .HasOne(h => h.Asset)
+                .WithMany()
+                .HasForeignKey(h => h.AssetId)
+                .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }

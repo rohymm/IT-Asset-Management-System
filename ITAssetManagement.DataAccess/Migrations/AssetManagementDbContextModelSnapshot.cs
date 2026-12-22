@@ -264,7 +264,7 @@ namespace ITAssetManagement.DataAccess.Migrations
                     b.HasOne("ITAssetManagement.Domain.Entities.AssetType", "AssetType")
                         .WithMany()
                         .HasForeignKey("AssetTypeId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("AssetType");
@@ -275,7 +275,7 @@ namespace ITAssetManagement.DataAccess.Migrations
                     b.HasOne("ITAssetManagement.Domain.Entities.Asset", "Asset")
                         .WithMany()
                         .HasForeignKey("AssetId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Asset");
@@ -305,13 +305,13 @@ namespace ITAssetManagement.DataAccess.Migrations
                     b.HasOne("ITAssetManagement.Domain.Entities.Asset", "Asset")
                         .WithMany()
                         .HasForeignKey("AssetId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("ITAssetManagement.Domain.Entities.Employee", "Employee")
                         .WithMany()
                         .HasForeignKey("EmployeeId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Asset");
@@ -324,7 +324,7 @@ namespace ITAssetManagement.DataAccess.Migrations
                     b.HasOne("ITAssetManagement.Domain.Entities.Asset", "Asset")
                         .WithMany()
                         .HasForeignKey("AssetId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Asset");

@@ -68,12 +68,12 @@ namespace ITAssetManagement.Business.Services
             return (CreateAssetOutcome.Created, ToDto(asset, assetType.Name));
         }
 
-        public async Task<AssetDto?> GetByIdAsync(int id, CancellationToken cancellationToken)
+        public async Task<AssetDetailsDto?> GetDetailsAsync(int id, CancellationToken cancellationToken)
         {
-            return await _dbContext.Assets
+            var asset = await _dbContext.Assets
                 .AsNoTracking()
                 .Where(a => a.Id == id)
-                .Select(a => new AssetDto
+                .Select(a => new AssetDetailsDto
                 {
                     Id = a.Id,
                     AssetTag = a.AssetTag,
@@ -87,6 +87,73 @@ namespace ITAssetManagement.Business.Services
                     AssetTypeName = a.AssetType!.Name
                 })
                 .FirstOrDefaultAsync(cancellationToken);
+
+            if (asset == null) return null;
+
+            asset.Tags = await _dbContext.AssetTagLinks
+                .AsNoTracking()
+                .Where(l => l.AssetId == id)
+                .Select(l => l.Tag.Name)
+                .OrderBy(n => n)
+                .ToListAsync(cancellationToken);
+
+            asset.Assignments = await _dbContext.Assignments
+                .AsNoTracking()
+                .Where(a => a.AssetId == id)
+                .OrderByDescending(a => a.AssignedAt)
+                .Select(a => new AssignmentHistoryDto
+                {
+                    Id = a.Id,
+                    EmployeeId = a.EmployeeId,
+                    EmployeeName = a.Employee!.FullName,
+                    AssignedAt = a.AssignedAt,
+                    ReturnedAt = a.ReturnedAt,
+                    Notes = a.Notes
+                })
+                .ToListAsync(cancellationToken);
+
+            // The open assignment (ReturnedAt is null) is the current holder
+            var open = asset.Assignments.FirstOrDefault(a => a.ReturnedAt == null);
+            if (open != null)
+            {
+                asset.CurrentHolder = new CurrentHolderDto
+                {
+                    EmployeeId = open.EmployeeId,
+                    FullName = open.EmployeeName,
+                    AssignedAt = open.AssignedAt
+                };
+            }
+
+            asset.Maintenance = await _dbContext.MaintenanceRecords
+                .AsNoTracking()
+                .Where(m => m.AssetId == id)
+                .OrderByDescending(m => m.StartedAt)
+                .Select(m => new MaintenanceHistoryDto
+                {
+                    Id = m.Id,
+                    IssueDescription = m.IssueDescription,
+                    StartedAt = m.StartedAt,
+                    CompletedAt = m.CompletedAt,
+                    Outcome = m.Outcome,
+                    Notes = m.Notes
+                })
+                .ToListAsync(cancellationToken);
+
+            asset.StatusHistory = await _dbContext.AssetStatusHistory
+                .AsNoTracking()
+                .Where(h => h.AssetId == id)
+                .OrderByDescending(h => h.ChangedAt)
+                .Select(h => new StatusHistoryDto
+                {
+                    OldStatus = h.OldStatus,
+                    NewStatus = h.NewStatus,
+                    ChangedAt = h.ChangedAt,
+                    ChangedBy = h.ChangedBy,
+                    Reason = h.Reason
+                })
+                .ToListAsync(cancellationToken);
+
+            return asset;
         }
 
         public async Task<PagedResult<AssetDto>> GetPagedAsync(
