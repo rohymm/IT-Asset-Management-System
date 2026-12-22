@@ -1,5 +1,4 @@
-﻿using System;
-using ITAssetManagement.Domain.Enums;
+﻿using ITAssetManagement.Domain.Enums;
 
 namespace ITAssetManagement.Domain.Entities
 {
@@ -16,6 +15,9 @@ namespace ITAssetManagement.Domain.Entities
 
         public int AssetTypeId { get; set; }
         public AssetType? AssetType { get; set; }
+
+        // Changes automatically on every update (used to detect concurrent edits)
+        public byte[] RowVersion { get; set; } = Array.Empty<byte>();
 
         public List<AssetTagLink> AssetTagLinks { get; set; } = new();
     }

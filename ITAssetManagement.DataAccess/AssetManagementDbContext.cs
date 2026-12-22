@@ -29,6 +29,9 @@ namespace ITAssetManagement.DataAccess
             asset.HasIndex(a => a.SerialNumber).IsUnique();
             asset.Property(a => a.PurchaseCost).HasPrecision(18, 2);
 
+            // Optimistic concurrency: SQL Server updates this value on every change
+            asset.Property(a => a.RowVersion).IsRowVersion();
+
             modelBuilder.Entity<Employee>()
                 .HasIndex(e => e.Email)
                 .IsUnique();

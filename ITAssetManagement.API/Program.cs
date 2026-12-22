@@ -28,6 +28,8 @@ namespace ITAssetManagement.API
             builder.Services.AddScoped<TagService>();
             builder.Services.AddScoped<DashboardService>();
 
+            // Order matters: the concurrency handler runs first, the global one is the fallback
+            builder.Services.AddExceptionHandler<ConcurrencyExceptionHandler>();
             builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
             builder.Services.AddProblemDetails();
 
