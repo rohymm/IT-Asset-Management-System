@@ -1,9 +1,11 @@
 ﻿using ITAssetManagement.Domain.Entities;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace ITAssetManagement.DataAccess
 {
-    public class AssetManagementDbContext : DbContext
+    public class AssetManagementDbContext : IdentityDbContext<IdentityUser>
     {
         public AssetManagementDbContext(
             DbContextOptions<AssetManagementDbContext> options)
@@ -22,6 +24,7 @@ namespace ITAssetManagement.DataAccess
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            // Required for Identity: it configures the Identity tables
             base.OnModelCreating(modelBuilder);
 
             var asset = modelBuilder.Entity<Asset>();
