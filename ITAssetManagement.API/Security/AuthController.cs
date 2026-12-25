@@ -26,6 +26,7 @@ namespace ITAssetManagement.API.Controllers
         }
 
         /// <summary>Log in with email and password and get a JWT token.</summary>
+        [AllowAnonymous]
         [HttpPost("login")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]

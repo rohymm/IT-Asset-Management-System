@@ -1,11 +1,14 @@
 ﻿using ITAssetManagement.Business.Dtos;
 using ITAssetManagement.Business.Services;
+using ITAssetManagement.Domain.Constants;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ITAssetManagement.API.Controllers
 {
     [ApiController]
     [Route("api/assets")]
+    [Authorize(Roles = Roles.Staff)]
     public class AssetsController : ControllerBase
     {
         private readonly AssetService _assetService;
@@ -62,6 +65,7 @@ namespace ITAssetManagement.API.Controllers
 
         /// <summary>Register a new asset. Returns 201 with a Location header.</summary>
         [HttpPost]
+        [Authorize(Roles = Roles.Managers)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -239,6 +243,7 @@ namespace ITAssetManagement.API.Controllers
 
         /// <summary>Retire an asset (final state).</summary>
         [HttpPost("{id}/retire")]
+        [Authorize(Roles = Roles.Managers)]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]

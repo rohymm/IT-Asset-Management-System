@@ -4,6 +4,7 @@ using ITAssetManagement.API.Security;
 using ITAssetManagement.Business.Services;
 using ITAssetManagement.DataAccess;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -57,7 +58,14 @@ namespace ITAssetManagement.API
                     };
                 });
 
-            builder.Services.AddAuthorization();
+            // Default rule: every endpoint needs a logged-in user.
+            // Only endpoints marked [AllowAnonymous] (the login) are open.
+            builder.Services.AddAuthorization(options =>
+            {
+                options.FallbackPolicy = new AuthorizationPolicyBuilder()
+                    .RequireAuthenticatedUser()
+                    .Build();
+            });
 
             builder.Services.AddScoped<JwtTokenService>();
 
@@ -115,9 +123,13 @@ namespace ITAssetManagement.API
 
             var app = builder.Build();
 
-            // Create the roles and the test users (only what is missing)
             using (var scope = app.Services.CreateScope())
             {
+                // 1) Create the database and apply all migrations (does nothing if up to date)
+                var dbContext = scope.ServiceProvider.GetRequiredService<AssetManagementDbContext>();
+                dbContext.Database.Migrate();
+
+                // 2) Create the roles and the test users (only what is missing)
                 IdentitySeeder.SeedAsync(scope.ServiceProvider).GetAwaiter().GetResult();
             }
 
