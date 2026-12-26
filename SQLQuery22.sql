@@ -1,0 +1,1 @@
+﻿UPDATE Assets SET Model = Model WHERE Id = 1;
