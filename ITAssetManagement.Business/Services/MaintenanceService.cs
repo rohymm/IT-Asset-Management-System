@@ -32,7 +32,7 @@ namespace ITAssetManagement.Business.Services
         }
 
         public async Task<(StartMaintenanceOutcome Outcome, int? RecordId)> StartAsync(
-            int assetId, StartMaintenanceDto dto, CancellationToken cancellationToken)
+            int assetId, StartMaintenanceDto dto, string changedBy, CancellationToken cancellationToken)
         {
             var asset = await _dbContext.Assets
                 .FirstOrDefaultAsync(a => a.Id == assetId, cancellationToken);
@@ -58,7 +58,8 @@ namespace ITAssetManagement.Business.Services
 
             _dbContext.MaintenanceRecords.Add(record);
             _dbContext.AssetStatusHistory.Add(
-                StatusHistoryWriter.Create(asset, old, AssetStatus.UnderMaintenance, "Maintenance started"));
+                StatusHistoryWriter.Create(
+                    asset, old, AssetStatus.UnderMaintenance, "Maintenance started", changedBy));
 
             await _dbContext.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -67,7 +68,8 @@ namespace ITAssetManagement.Business.Services
         }
 
         public async Task<CompleteMaintenanceOutcome> CompleteAsync(
-            int assetId, int recordId, CompleteMaintenanceDto dto, CancellationToken cancellationToken)
+            int assetId, int recordId, CompleteMaintenanceDto dto,
+            string changedBy, CancellationToken cancellationToken)
         {
             if (dto.ResultStatus != AssetStatus.Available && dto.ResultStatus != AssetStatus.Damaged)
                 return CompleteMaintenanceOutcome.InvalidResult;
@@ -92,7 +94,7 @@ namespace ITAssetManagement.Business.Services
             asset.Status = result;
 
             _dbContext.AssetStatusHistory.Add(
-                StatusHistoryWriter.Create(asset, old, result, "Maintenance completed"));
+                StatusHistoryWriter.Create(asset, old, result, "Maintenance completed", changedBy));
 
             await _dbContext.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);

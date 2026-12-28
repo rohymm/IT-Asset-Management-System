@@ -7,7 +7,8 @@ namespace ITAssetManagement.Business.Services
     public static class StatusHistoryWriter
     {
         public static AssetStatusHistory Create(
-            Asset asset, AssetStatus oldStatus, AssetStatus newStatus, string reason)
+            Asset asset, AssetStatus oldStatus, AssetStatus newStatus,
+            string reason, string changedBy)
         {
             return new AssetStatusHistory
             {
@@ -15,7 +16,7 @@ namespace ITAssetManagement.Business.Services
                 OldStatus = oldStatus,
                 NewStatus = newStatus,
                 ChangedAt = DateTimeOffset.UtcNow,
-                ChangedBy = "system", // replaced by the signed-in user after authentication
+                ChangedBy = changedBy, // the signed-in user (from the token)
                 Reason = reason
             };
         }

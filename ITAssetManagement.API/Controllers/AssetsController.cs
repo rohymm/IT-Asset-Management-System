@@ -34,6 +34,9 @@ namespace ITAssetManagement.API.Controllers
             _logger = logger;
         }
 
+        // The signed-in user's email, read from the JWT token
+        private string CurrentUser => User.Identity?.Name ?? "unknown";
+
         // One place to build ProblemDetails error responses
         private ObjectResult Fail(int status, string title)
         {
@@ -84,7 +87,7 @@ namespace ITAssetManagement.API.Controllers
                     return Fail(409, "An asset with this serial number already exists.");
             }
 
-            _logger.LogInformation("Asset {AssetId} was registered", asset!.Id);
+            _logger.LogInformation("Asset {AssetId} was registered by {User}", asset!.Id, CurrentUser);
             return CreatedAtAction(nameof(GetById), new { id = asset.Id }, asset);
         }
 
@@ -97,7 +100,8 @@ namespace ITAssetManagement.API.Controllers
         public async Task<IActionResult> Assign(
             int id, AssignAssetDto dto, CancellationToken cancellationToken)
         {
-            var (outcome, assignment) = await _assignmentService.AssignAsync(id, dto, cancellationToken);
+            var (outcome, assignment) = await _assignmentService.AssignAsync(
+                id, dto, CurrentUser, cancellationToken);
 
             switch (outcome)
             {
@@ -124,7 +128,8 @@ namespace ITAssetManagement.API.Controllers
         public async Task<IActionResult> Return(
             int id, ReturnAssetDto dto, CancellationToken cancellationToken)
         {
-            var outcome = await _assignmentService.ReturnAsync(id, dto, cancellationToken);
+            var outcome = await _assignmentService.ReturnAsync(
+                id, dto, CurrentUser, cancellationToken);
 
             switch (outcome)
             {
@@ -149,7 +154,8 @@ namespace ITAssetManagement.API.Controllers
         public async Task<IActionResult> Transfer(
             int id, TransferAssetDto dto, CancellationToken cancellationToken)
         {
-            var (outcome, assignment) = await _assignmentService.TransferAsync(id, dto, cancellationToken);
+            var (outcome, assignment) = await _assignmentService.TransferAsync(
+                id, dto, CurrentUser, cancellationToken);
 
             switch (outcome)
             {
@@ -178,7 +184,8 @@ namespace ITAssetManagement.API.Controllers
         public async Task<IActionResult> StartMaintenance(
             int id, StartMaintenanceDto dto, CancellationToken cancellationToken)
         {
-            var (outcome, recordId) = await _maintenanceService.StartAsync(id, dto, cancellationToken);
+            var (outcome, recordId) = await _maintenanceService.StartAsync(
+                id, dto, CurrentUser, cancellationToken);
 
             switch (outcome)
             {
@@ -203,7 +210,8 @@ namespace ITAssetManagement.API.Controllers
         public async Task<IActionResult> CompleteMaintenance(
             int id, int recordId, CompleteMaintenanceDto dto, CancellationToken cancellationToken)
         {
-            var outcome = await _maintenanceService.CompleteAsync(id, recordId, dto, cancellationToken);
+            var outcome = await _maintenanceService.CompleteAsync(
+                id, recordId, dto, CurrentUser, cancellationToken);
 
             switch (outcome)
             {
@@ -227,7 +235,8 @@ namespace ITAssetManagement.API.Controllers
         public async Task<IActionResult> ChangeStatus(
             int id, ChangeStatusDto dto, CancellationToken cancellationToken)
         {
-            var outcome = await _lifecycleService.ChangeStatusAsync(id, dto, cancellationToken);
+            var outcome = await _lifecycleService.ChangeStatusAsync(
+                id, dto, CurrentUser, cancellationToken);
 
             switch (outcome)
             {
@@ -250,7 +259,8 @@ namespace ITAssetManagement.API.Controllers
         public async Task<IActionResult> Retire(
             int id, RetireAssetDto dto, CancellationToken cancellationToken)
         {
-            var outcome = await _lifecycleService.RetireAsync(id, dto, cancellationToken);
+            var outcome = await _lifecycleService.RetireAsync(
+                id, dto, CurrentUser, cancellationToken);
 
             switch (outcome)
             {

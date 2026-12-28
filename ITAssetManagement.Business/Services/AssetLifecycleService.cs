@@ -42,7 +42,7 @@ namespace ITAssetManagement.Business.Services
         };
 
         public async Task<ChangeStatusOutcome> ChangeStatusAsync(
-            int assetId, ChangeStatusDto dto, CancellationToken cancellationToken)
+            int assetId, ChangeStatusDto dto, string changedBy, CancellationToken cancellationToken)
         {
             var asset = await _dbContext.Assets
                 .FirstOrDefaultAsync(a => a.Id == assetId, cancellationToken);
@@ -63,7 +63,7 @@ namespace ITAssetManagement.Business.Services
             var old = asset.Status;
             asset.Status = dto.NewStatus;
             _dbContext.AssetStatusHistory.Add(
-                StatusHistoryWriter.Create(asset, old, dto.NewStatus, dto.Reason.Trim()));
+                StatusHistoryWriter.Create(asset, old, dto.NewStatus, dto.Reason.Trim(), changedBy));
 
             await _dbContext.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -72,7 +72,7 @@ namespace ITAssetManagement.Business.Services
         }
 
         public async Task<RetireOutcome> RetireAsync(
-            int assetId, RetireAssetDto dto, CancellationToken cancellationToken)
+            int assetId, RetireAssetDto dto, string changedBy, CancellationToken cancellationToken)
         {
             var asset = await _dbContext.Assets
                 .FirstOrDefaultAsync(a => a.Id == assetId, cancellationToken);
@@ -95,7 +95,7 @@ namespace ITAssetManagement.Business.Services
             var old = asset.Status;
             asset.Status = AssetStatus.Retired;
             _dbContext.AssetStatusHistory.Add(
-                StatusHistoryWriter.Create(asset, old, AssetStatus.Retired, dto.Reason.Trim()));
+                StatusHistoryWriter.Create(asset, old, AssetStatus.Retired, dto.Reason.Trim(), changedBy));
 
             await _dbContext.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
