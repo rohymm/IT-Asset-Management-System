@@ -1,11 +1,14 @@
 ﻿using ITAssetManagement.Business.Dtos;
 using ITAssetManagement.Business.Services;
+using ITAssetManagement.Domain.Constants;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ITAssetManagement.API.Controllers
 {
     [ApiController]
     [Route("api/employees")]
+    [Authorize(Roles = Roles.Staff)]
     public class EmployeesController : ControllerBase
     {
         private readonly EmployeeService _employeeService;
@@ -31,6 +34,7 @@ namespace ITAssetManagement.API.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = Roles.Managers)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         public async Task<ActionResult<EmployeeDto>> Create(

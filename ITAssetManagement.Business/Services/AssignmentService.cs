@@ -45,7 +45,7 @@ namespace ITAssetManagement.Business.Services
 
         // ---------- Assign ----------
         public async Task<(AssignOutcome Outcome, AssignmentDto? Assignment)> AssignAsync(
-            int assetId, AssignAssetDto dto, CancellationToken cancellationToken)
+            int assetId, AssignAssetDto dto, string changedBy, CancellationToken cancellationToken)
         {
             var asset = await _dbContext.Assets
                 .FirstOrDefaultAsync(a => a.Id == assetId, cancellationToken);
@@ -74,7 +74,7 @@ namespace ITAssetManagement.Business.Services
 
             _dbContext.Assignments.Add(assignment);
             _dbContext.AssetStatusHistory.Add(
-                StatusHistoryWriter.Create(asset, old, AssetStatus.Assigned, "Assigned to employee"));
+                StatusHistoryWriter.Create(asset, old, AssetStatus.Assigned, "Assigned to employee", changedBy));
 
             await _dbContext.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -84,7 +84,7 @@ namespace ITAssetManagement.Business.Services
 
         // ---------- Return ----------
         public async Task<ReturnOutcome> ReturnAsync(
-            int assetId, ReturnAssetDto dto, CancellationToken cancellationToken)
+            int assetId, ReturnAssetDto dto, string changedBy, CancellationToken cancellationToken)
         {
             // The client must send Available or Damaged
             if (dto.Condition != AssetStatus.Available && dto.Condition != AssetStatus.Damaged)
@@ -114,7 +114,7 @@ namespace ITAssetManagement.Business.Services
             asset.Status = condition;
 
             _dbContext.AssetStatusHistory.Add(
-                StatusHistoryWriter.Create(asset, old, condition, "Returned to IT"));
+                StatusHistoryWriter.Create(asset, old, condition, "Returned to IT", changedBy));
 
             await _dbContext.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -124,7 +124,7 @@ namespace ITAssetManagement.Business.Services
 
         // ---------- Transfer ----------
         public async Task<(TransferOutcome Outcome, AssignmentDto? Assignment)> TransferAsync(
-            int assetId, TransferAssetDto dto, CancellationToken cancellationToken)
+            int assetId, TransferAssetDto dto, string changedBy, CancellationToken cancellationToken)
         {
             var asset = await _dbContext.Assets
                 .FirstOrDefaultAsync(a => a.Id == assetId, cancellationToken);
@@ -161,7 +161,9 @@ namespace ITAssetManagement.Business.Services
             _dbContext.Assignments.Add(next);
 
             _dbContext.AssetStatusHistory.Add(
-                StatusHistoryWriter.Create(asset, AssetStatus.Assigned, AssetStatus.Assigned, "Transferred between employees"));
+                StatusHistoryWriter.Create(
+                    asset, AssetStatus.Assigned, AssetStatus.Assigned,
+                    "Transferred between employees", changedBy));
 
             await _dbContext.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
